@@ -1,6 +1,7 @@
 """The Coast Pilot's file: the runs of four harbors come out as the list says; the same words with other numbers still match; a
 missing opening line fails and writes no file; an entry's lost words fail; a table's lost picture costs that
-table alone; and whatever happens to it, the charts' set is made, with the file of the set before."""
+table alone; whatever happens to it, the charts' set is made, with the file of the set before; and the list names a new file only once the copy
+GitHub gives back is the one that was made."""
 import contextlib
 import io
 import os
@@ -11,6 +12,7 @@ import tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "chartset"))
 import build_pilot as p  # noqa: E402
 import build_set as s  # noqa: E402
+import publish_pilot as u  # noqa: E402
 
 ENTRIES, RUNS = p.read_tsv("entries.tsv"), p.read_tsv("runs.tsv")
 RECTANGLES = p.read_tsv("rectangles.tsv")
@@ -77,7 +79,22 @@ CATALOGUE = ("<x><Header><dt_valid>d</dt_valid></Header><cell><name>US5X</name><
              "<zipfile_location>chart</zipfile_location><vertex><lat>41.5</lat><long>-70.5</long></vertex></cell></x>").encode()
 
 
-def make_set(d, name, pilot, previous=""):
+def release(spoil=None):
+    """gh with a folder for the release: what it is given it gives back, spoilt when asked."""
+    held = {}
+
+    def run(_, act, tag, *rest):
+        if act == "upload":
+            with open(rest[0], "rb") as f:
+                held[os.path.basename(rest[0])] = f.read()
+        else:
+            body = held[rest[1]]
+            with open(os.path.join(rest[3], rest[1]), "wb") as f:
+                f.write(spoil(body) if spoil else body)
+    return run
+
+
+def make_set(d, name, pilot, previous="", publishing=lambda tag, out: u.publish(tag, out, release())):
     """build_set.py's main with one chart and no network: its exit code and the rows it wrote."""
     out = os.path.join(d, name)
 
@@ -97,13 +114,16 @@ def make_set(d, name, pilot, previous=""):
     path = os.path.join(out, "set.tsv")
     if not os.path.exists(path):
         return code, {}, ""
+    # As the workflow does, with a folder for GitHub's release.
+    if publishing:
+        publishing(name, out)
     uploads = os.path.join(out, f"upload-{name}.txt")
     with open(path, encoding="utf-8") as f:
         rows = s.read_set(f.read())[1]
     if not os.path.exists(uploads):
         return code, rows, ""
-    with open(uploads, encoding="utf-8") as u:
-        return code, rows, u.read()
+    with open(uploads, encoding="utf-8") as f:
+        return code, rows, f.read()
 
 
 def main():
@@ -158,7 +178,7 @@ def main():
             f.write("2026-12-21")
         code, rows, upload = make_set(d, "set-1", folder, without)
         row = rows[s.PILOT]
-        assert code == 0 and upload == "coast-pilot.db\n" and rows[("chart", "US5X")]["release"] == "set-0"
+        assert code == 0 and upload == "" and rows[("chart", "US5X")]["release"] == "set-0"
         assert (row["version"], row["release"], row["west"], row["north"]) == ("2026-12-21", "set-1", "-71.000000", "42.000000")
         assert row["sha256"] == s.sha256(os.path.join(d, "set-1", "assets", "coast-pilot.db"))
         before = os.path.join(d, "set-1", "set.tsv")
@@ -177,6 +197,55 @@ def main():
             assert s.pilot_row(folder, None, "t", d) is None, bad
             code, rows, _ = make_set(d, "again-" + bad.replace(" ", ""), folder)
             assert code == 0 and list(rows) == [("chart", "US5X")], bad
+        # The set waits for the file GitHub holds: until then, and after any fault, its list is the one before's.
+        small(os.path.join(folder, "coast-pilot.db"), text="one two three four five six")
+        with open(os.path.join(folder, "date.txt"), "w", encoding="utf-8") as f:
+            f.write("2026-12-28")
+        code, rows, _ = make_set(d, "set-wait", folder, before, publishing=None)
+        assert code == 0 and rows[s.PILOT] == row
+        assert make_set(d, "set-wait0", folder, without, publishing=None)[1].get(s.PILOT) is None
+
+        def gone(*_):
+            raise ValueError("GitHub does not answer")
+
+        def empty(body):
+            path = os.path.join(d, "empty.db")
+            with open(path, "wb") as f:
+                f.write(body)
+            db = sqlite3.connect(path)
+            db.execute("DELETE FROM passage")
+            db.commit()
+            db.close()
+            with open(path, "rb") as f:
+                return f.read()
+        for i, run in enumerate((gone, release(lambda b: b[:-1]), release(lambda b: b[:-1] + b"?"), release(lambda b: b"<html>"))):
+            def spoilt(tag, out):
+                fails(lambda: u.publish(tag, out, run), "" if run is gone else "not the one")
+            code, rows, _ = make_set(d, f"set-spoilt{i}", folder, before, publishing=spoilt)
+            assert code == 0 and rows[s.PILOT] == row and ("chart", "US5X") in rows
+        # Whole as it was made, and yet one the app would not open.
+        bad = os.path.join(d, "bad.db")
+        with open(os.path.join(folder, "coast-pilot.db"), "rb") as f, open(bad, "wb") as g:
+            g.write(empty(f.read()))
+        fails(lambda: u.check(bad, {"bytes": str(os.path.getsize(bad)), "sha256": s.sha256(bad)}), "no text")
+        code, rows, _ = make_set(d, "set-new", folder, before)
+        assert code == 0 and rows[s.PILOT]["release"] == "set-new" and rows[s.PILOT]["version"] == "2026-12-28"
+
+        # Its own row, before a list holds it: one bad row would stop the charts of the app that is on the devices today.
+        assert s.row_fault(row) is None
+        for field, value in (("bytes", "many"), ("bytes", "0"), ("bytes", "1.5"), ("sha256", "abc"), ("west", "None"), ("west", "nan"), ("east", "inf"),
+                             ("north", "40"), ("version", "soon"), ("asset", ""), ("name", "a\tb")):
+            assert s.row_fault({**row, field: value}), (field, value)
+        assert s.row_fault({k: v for k, v in row.items() if k != "north"})
+        # A row of the set before that is not whole goes, and the charts stay.
+        for want, change in ((0, lambda t: t.replace("-71.000000", "west")), (3, lambda t: "\n".join(x[:20] if x.startswith("pilot") else x for x in t.split("\n")))):
+            broken = os.path.join(d, "broken.tsv")
+            with open(before, encoding="utf-8") as f, open(broken, "w", encoding="utf-8", newline="\n") as g:
+                text = change(f.read())
+                g.write(text)
+            code, rows, _ = make_set(d, f"set-broken{want}", os.path.join(d, "none"), broken)
+            assert code == want and list(rows) == ([("chart", "US5X")] if want == 0 else []), rows
+
         # A set made for a chart's new version carries the Coast Pilot's row along.
         old = open(before, encoding="utf-8").read().replace("\t1.0\t", "\t0.9\t")
         with open(before, "w", encoding="utf-8", newline="\n") as f:

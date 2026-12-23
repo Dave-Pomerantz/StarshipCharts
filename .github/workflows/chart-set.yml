@@ -70,6 +70,7 @@ jobs:
           echo "changed=yes" >> "$GITHUB_OUTPUT"
           echo "tag=$(awk -F'\t' '$1=="# set"{print $2}' out/set.tsv)" >> "$GITHUB_OUTPUT"
       - name: Publish the set
+        id: publish
         if: steps.set.outputs.changed == 'yes'
         run: |
           tag="${{ steps.set.outputs.tag }}"
@@ -88,6 +89,9 @@ jobs:
           if [ -e "out/upload-$tag.txt" ]; then
             (cd out/assets && xargs -a "../upload-$tag.txt" -n 50 gh release upload "$tag" --clobber)
           fi
+          # The Coast Pilot's new file: downloaded back and checked before the list names it. Whatever fails here, set.tsv keeps the
+          # row of the set before, and the charts are published.
+          python chartset/publish_pilot.py --tag "$tag" --out out --problems out-pilot/problems.txt || echo "pilot=bad" >> "$GITHUB_OUTPUT"
           gh release upload "$tag" out/set.tsv --clobber
           gh release edit "$tag" --draft=false --latest
       # Every week, changed or not: a device reads the date to tell a quiet week from a job that has stopped, and the
@@ -108,10 +112,10 @@ jobs:
           exit 1
       # One open issue at a time: a later week's fault joins it as a comment.
       - name: Report the Coast Pilot's fault
-        if: ${{ !cancelled() && steps.pilot.outcome != 'skipped' && steps.pilot.outputs.good != 'yes' }}
+        if: ${{ !cancelled() && steps.pilot.outcome != 'skipped' && (steps.pilot.outputs.good != 'yes' || steps.publish.outputs.pilot == 'bad') }}
         continue-on-error: true
         run: |
-          title="The Coast Pilot's file was not made"
+          title="The Coast Pilot's file was not made or not published"
           mkdir -p out-pilot
           [ -s out-pilot/problems.txt ] || echo "The step ended with no reason written." > out-pilot/problems.txt
           { echo "The set keeps the file before. Read these entries again in chartset/pilot/."; echo; head -c 50000 out-pilot/problems.txt; echo
