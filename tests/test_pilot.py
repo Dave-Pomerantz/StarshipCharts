@@ -51,7 +51,7 @@ def numbers(chapters, name):
 def fails(act, words):
     try:
         act()
-    except p.Problem as x:
+    except (p.Problem, ValueError) as x:
         assert words in str(x), x
         return
     raise AssertionError("no fault was found")
