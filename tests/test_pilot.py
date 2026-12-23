@@ -1,6 +1,6 @@
 """The Coast Pilot's file: the runs of four harbors come out as the list says; the same words with other numbers still match; a
-missing opening line fails and writes no file; a table's lost picture and an entry's lost words fail; and whatever happens to it,
-the charts' set is made, with the file of the set before."""
+missing opening line fails and writes no file; an entry's lost words fail; a table's lost picture costs that
+table alone; and whatever happens to it, the charts' set is made, with the file of the set before."""
 import contextlib
 import io
 import os
@@ -55,13 +55,15 @@ def fails(act, words):
     raise AssertionError("no fault was found")
 
 
-def small(path, text="one two three four", picture=b"png"):
+def small(path, text="one two three four", picture=b"png", reader=None):
     """A file of one entry, in the app's form."""
     chapter = {1: {"kind": p.PARAGRAPH, "text": text}, 2: {"kind": p.TABLE, "text": "Bridges", "file": "b.jpg"}}
     entry = {"entry": "1", "region": "R", "name": "E", "book": "2", "chapter": "4"}
     run = {"entry": "1", "first": "1", "last": "2", "opening": p.opening(chapter[1]), "text_opening": "", "last_opening": "Bridges"}
 
     def get(*_):
+        if reader:
+            return reader()
         if picture is None:
             raise RuntimeError("no answer")
         return 8, 4, picture
@@ -132,8 +134,17 @@ def main():
         small(b, text="one")
         assert "words" in p.lost(p.content(b), p.content(a))[0]
         assert "was not read" in small(b, picture=None)[0]
-        assert "picture" in p.lost(p.content(b), p.content(a))[0]
-        assert p.lost(p.content(a), p.content(b)) == []
+        assert p.lost(p.content(b), p.content(a)) == []
+        # A picture that is whole reads; one cut short, or a page in its place, is that table's fault alone.
+        from PIL import Image
+        jpeg = io.BytesIO()
+        Image.effect_noise((200, 100), 60).convert("RGB").save(jpeg, "JPEG")
+        jpeg = jpeg.getvalue()
+        assert p.gray_png(jpeg)[:2] == (200, 100)
+        for bad in (jpeg[:len(jpeg) // 2], b"<html>gone</html>", b""):
+            assert "was not read" in small(b, reader=lambda: p.gray_png(bad))[0]
+            c = p.content(b)
+            assert c[4] == [] and [(r[2], r[4]) for r in c[5]] == [(p.PARAGRAPH, None), (p.TABLE, None)]
 
         # The charts' set, with a new file, the same file, none, and files that do not read.
         folder = os.path.join(d, "pilot")

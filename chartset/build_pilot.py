@@ -138,6 +138,8 @@ def gray_png(jpeg):
     """A table's picture as 16 grays, black words on white, so the app can draw it in Night's colors. NOAA's colored
     rows, a bridge under construction, come out a light gray that the words stand on."""
     from PIL import Image, ImageChops
+    if not jpeg.startswith(b"\xff\xd8") or b"\xff\xd9" not in jpeg[-64:]:
+        raise ValueError("not a whole JPEG picture")
     r, g, b = Image.open(io.BytesIO(jpeg)).convert("RGB").split()
     top = ImageChops.lighter(ImageChops.lighter(r, g), b)
     low = ImageChops.darker(ImageChops.darker(r, g), b)
@@ -216,20 +218,16 @@ def content(path):
 
 
 def lost(new, old):
-    """What the file before had and this one does not: more than half an entry's words, or a table's picture."""
+    """What the file before had and this one does not: more than half an entry's words. A table's picture that is gone is no fault:
+    the app shows that table's name and "In the book"."""
     def count(c):
         names = {e[0]: e[2] for e in c[2]}
         out = {}
         for entry, _, _, text, _ in c[5]:
             out[names[entry]] = out.get(names[entry], 0) + len(text.split())
         return out
-    def pictured(c):
-        names = {e[0]: e[2] for e in c[2]}
-        return {(names[p[0]], p[3]): p[4] is not None for p in c[5] if p[2] == TABLE}
     now, then = count(new), count(old)
-    words_gone = [f"{n}: {now[n]} words, and {then[n]} in the file before" for n in now if n in then and now[n] * 2 < then[n]]
-    has, had = pictured(new), pictured(old)
-    return words_gone + [f"{n}: the picture of the table \"{t}\" is gone" for (n, t), there in has.items() if not there and had.get((n, t))]
+    return [f"{n}: {now[n]} words, and {then[n]} in the file before" for n in now if n in then and now[n] * 2 < then[n]]
 
 
 def previous_file(source, work):
