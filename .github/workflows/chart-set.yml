@@ -75,3 +75,19 @@ jobs:
           fi
           gh release upload "$tag" out/set.tsv --clobber
           gh release edit "$tag" --draft=false --latest
+      # Every week, changed or not: a device reads the date to tell a quiet week from a job that has stopped, and the
+      # commit is activity in the repository, without which GitHub turns a public repository's schedule off after 60 days.
+      - name: Save the date of this run
+        if: github.ref == 'refs/heads/main'
+        run: |
+          python chartset/run_file.py --file status/last-run.tsv \
+            --changed "${{ steps.set.outputs.changed }}" --set "${{ steps.set.outputs.tag }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add status/last-run.tsv
+          git commit -m "Chart job finished $(date -u +%Y-%m-%d)"
+          for wait in 0 10 30; do
+            sleep "$wait"
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+          done
+          exit 1

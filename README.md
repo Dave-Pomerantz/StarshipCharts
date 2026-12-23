@@ -10,3 +10,5 @@ Each set is a release. Its `set.tsv` lists every file of the set: the kind (char
 The grids are not NOAA's product and are not for navigation. NOAA publishes S-102 as a test product, to be used with the official charts, and the converted files are derived from it by this repository's code. NOAA's charts and grids are works of the United States government.
 
 `.github/workflows/chart-set.yml` builds a set each Friday and on request.
+
+`status/last-run.tsv` holds the date the job last finished, saved each week also when NOAA changed nothing, with the newest set and the date of the National Weather Service's marine zones in force.
