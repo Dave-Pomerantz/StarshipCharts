@@ -28,6 +28,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -r chartset/requirements.txt
       - run: python tests/test_grid_file.py
+      - run: python tests/test_run_file.py
 
   build:
     needs: test
