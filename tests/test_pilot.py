@@ -250,7 +250,7 @@ def main():
         old = open(before, encoding="utf-8").read().replace("\t1.0\t", "\t0.9\t")
         with open(before, "w", encoding="utf-8", newline="\n") as f:
             f.write(old)
-        code, rows, upload = make_set(d, "set-2", folder, before)
+        code, rows, upload = make_set(d, "set-2", os.path.join(d, "none"), before)
         assert code == 0 and rows[s.PILOT] == row and upload == ""
 
         # The file before is the one its list names, by address and by checksum.
