@@ -1,0 +1,216 @@
+entry	region	name	book	chapter
+1	Casco Bay and Portland	Casco Bay	1	8
+2	Casco Bay and Portland	Small Point Harbor	1	8
+3	Casco Bay and Portland	Cape Small Harbor	1	8
+4	Casco Bay and Portland	Sebasco Harbor	1	8
+5	Casco Bay and Portland	New Meadows River	1	8
+6	Casco Bay and Portland	Cundys Harbor	1	8
+7	Casco Bay and Portland	Ridley Cove	1	8
+8	Casco Bay and Portland	Quahog Bay	1	8
+9	Casco Bay and Portland	Gun Point Cove and Lowell Cove	1	8
+10	Casco Bay and Portland	Merriconeag Sound and Harpswell Sound	1	8
+11	Casco Bay and Portland	Mackerel Cove, Bailey Island	1	8
+12	Casco Bay and Portland	Wills Gut	1	8
+13	Casco Bay and Portland	Potts Harbor	1	8
+14	Casco Bay and Portland	Jewell Island and Cliff Island	1	8
+15	Casco Bay and Portland	Eagle Island to Whaleboat Island	1	8
+16	Casco Bay and Portland	Middle Bay, Merepoint Bay and Maquoit Bay	1	8
+17	Casco Bay and Portland	Harraseeket River and South Freeport	1	8
+18	Casco Bay and Portland	Littlejohn Island and Cousins Island	1	8
+19	Casco Bay and Portland	Royal River	1	8
+20	Casco Bay and Portland	Cousins River	1	8
+21	Casco Bay and Portland	Great Chebeague Island	1	8
+22	Casco Bay and Portland	Long Island, Casco Bay	1	8
+23	Casco Bay and Portland	Broad Cove, Casco Bay	1	8
+24	Casco Bay and Portland	Falmouth Foreside	1	8
+25	Casco Bay and Portland	Presumpscot River	1	8
+26	Casco Bay and Portland	Portland Harbor	1	8
+27	Casco Bay and Portland	Peaks Island and the Diamond Islands	1	8
+28	Casco Bay and Portland	Back Cove, Portland	1	8
+29	Cape Elizabeth to York	Cape Elizabeth to Cape Ann, offshore	1	9
+30	Cape Elizabeth to York	Seal Cove and Richmond Island Harbor	1	9
+31	Cape Elizabeth to York	Prouts Neck and Scarborough River	1	9
+32	Cape Elizabeth to York	Saco Bay	1	9
+33	Cape Elizabeth to York	Saco River	1	9
+34	Cape Elizabeth to York	Wood Island Harbor and Biddeford Pool	1	9
+35	Cape Elizabeth to York	Goosefare Bay and Stage Island Harbor	1	9
+36	Cape Elizabeth to York	Cape Porpoise Harbor	1	9
+37	Cape Elizabeth to York	Turbats Creek and Walkers Point	1	9
+38	Cape Elizabeth to York	Kennebunk River	1	9
+39	Cape Elizabeth to York	Mousam River to Drakes Island Beach	1	9
+40	Cape Elizabeth to York	Wells Harbor	1	9
+41	Cape Elizabeth to York	Ogunquit	1	9
+42	Cape Elizabeth to York	Perkins Cove	1	9
+43	Cape Elizabeth to York	Cape Neddick Harbor and York Beach	1	9
+44	Cape Elizabeth to York	York Harbor	1	9
+45	Cape Elizabeth to York	Boon Island	1	9
+46	Portsmouth and Isles of Shoals	Brave Boat Harbor	1	9
+47	Portsmouth and Isles of Shoals	Portsmouth Harbor	1	9
+48	Portsmouth and Isles of Shoals	Little Harbor and Sagamore Creek	1	9
+49	Portsmouth and Isles of Shoals	Pepperrell Cove and Kittery Point	1	9
+50	Portsmouth and Isles of Shoals	Piscataqua River	1	9
+51	Portsmouth and Isles of Shoals	Little Bay and Great Bay	1	9
+52	Portsmouth and Isles of Shoals	Odiornes Point to Concord Point	1	9
+53	Portsmouth and Isles of Shoals	Rye Harbor	1	9
+54	Portsmouth and Isles of Shoals	Isles of Shoals and Gosport Harbor	1	9
+55	Hampton to Cape Ann	Hampton Harbor	1	9
+56	Hampton to Cape Ann	Merrimack River and Newburyport	1	9
+57	Hampton to Cape Ann	Ipswich Bay	1	9
+58	Hampton to Cape Ann	Plum Island Sound and Parker River	1	9
+59	Hampton to Cape Ann	Ipswich River and Great Neck	1	9
+60	Hampton to Cape Ann	Essex Bay and Essex River	1	9
+61	Hampton to Cape Ann	Annisquam River	1	9
+62	Hampton to Cape Ann	Lanes Cove and Bay View	1	9
+63	Hampton to Cape Ann	Folly Cove	1	9
+64	Hampton to Cape Ann	Sandy Bay	1	9
+65	Hampton to Cape Ann	Pigeon Cove	1	9
+66	Hampton to Cape Ann	Rockport Harbor	1	9
+67	Hampton to Cape Ann	Cape Ann, eastern side	1	9
+68	Gloucester to Lynn	Massachusetts Bay	1	10
+69	Gloucester to Lynn	Gloucester Harbor	1	10
+70	Gloucester to Lynn	Magnolia Harbor and Kettle Cove	1	10
+71	Gloucester to Lynn	Manchester Harbor	1	10
+72	Gloucester to Lynn	Salem Sound and its approaches	1	10
+73	Gloucester to Lynn	Beverly Harbor	1	10
+74	Gloucester to Lynn	Danvers River	1	10
+75	Gloucester to Lynn	Salem Harbor	1	10
+76	Gloucester to Lynn	Marblehead Harbor	1	10
+77	Gloucester to Lynn	Nahant Bay	1	10
+78	Gloucester to Lynn	Nahant Harbor	1	10
+79	Gloucester to Lynn	Broad Sound	1	10
+80	Gloucester to Lynn	Lynn Harbor	1	10
+81	Boston Harbor	Boston Harbor	1	11
+82	Boston Harbor	Boston Harbor, northeastern approach	1	11
+83	Boston Harbor	Boston Harbor, southeastern approach	1	11
+84	Boston Harbor	Great Brewster and Boston Light	1	11
+85	Boston Harbor	Georges, Lovell and Gallops Islands	1	11
+86	Boston Harbor	Long Island and Spectacle Island	1	11
+87	Boston Harbor	President Roads	1	11
+88	Boston Harbor	Nantasket Roads	1	11
+89	Boston Harbor	Boston Inner Harbor	1	11
+90	Boston Harbor	Charles River	1	11
+91	Boston Harbor	Chelsea River	1	11
+92	Boston Harbor	Mystic River	1	11
+93	Boston Harbor	Winthrop and Belle Isle Inlet	1	11
+94	Boston Harbor	Dorchester Bay	1	11
+95	Boston Harbor	Neponset River	1	11
+96	Boston Harbor	Quincy Bay	1	11
+97	Boston Harbor	Hingham Bay and Hull	1	11
+98	Boston Harbor	Weymouth Fore River and Town River Bay	1	11
+99	Boston Harbor	Weymouth Back River	1	11
+100	Boston Harbor	Hingham Harbor	1	11
+101	Boston Harbor	Weir River	1	11
+102	Cohasset to Sagamore	Minots Ledge and Cohasset approaches	1	12
+103	Cohasset to Sagamore	Cohasset Harbor	1	12
+104	Cohasset to Sagamore	Scituate Harbor	1	12
+105	Cohasset to Sagamore	New Inlet, North River and South River	1	12
+106	Cohasset to Sagamore	Green Harbor	1	12
+107	Cohasset to Sagamore	Plymouth Bay entrance	1	12
+108	Cohasset to Sagamore	Plymouth Harbor	1	12
+109	Cohasset to Sagamore	Duxbury Bay and Kingston Bay	1	12
+110	Cohasset to Sagamore	Rocky Point to Sagamore Beach	1	12
+111	Cape Cod Bay	Cape Cod Bay	1	12
+112	Cape Cod Bay	Cape Cod Canal, east entrance	1	12
+113	Cape Cod Bay	Sandwich Harbor to Scorton Harbor	1	12
+114	Cape Cod Bay	Barnstable Harbor	1	12
+115	Cape Cod Bay	North Dennis to Sesuit Harbor	1	12
+116	Cape Cod Bay	Rock Harbor	1	12
+117	Cape Cod Bay	Wellfleet Harbor	1	12
+118	Cape Cod Bay	Pamet Harbor	1	12
+119	Cape Cod Bay	Provincetown Harbor	1	12
+120	Cape Cod Bay	Race Point to Highland Light	1	12
+121	Outer Cape Cod	Cape Cod, outer shore	2	4
+122	Outer Cape Cod	Chatham Harbor and Pleasant Bay	2	4
+123	Outer Cape Cod	Pollock Rip and Monomoy	2	4
+124	Nantucket Sound	Nantucket Sound	2	4
+125	Nantucket Sound	Stage Harbor and Chatham Roads	2	4
+126	Nantucket Sound	Saquatucket and Wychmere Harbors	2	4
+127	Nantucket Sound	Allen Harbor and Herring River	2	4
+128	Nantucket Sound	Bass River	2	4
+129	Nantucket Sound	Parkers River	2	4
+130	Nantucket Sound	Hyannis Harbor	2	4
+131	Nantucket Sound	Lewis Bay	2	4
+132	Nantucket Sound	Centerville Harbor and East Bay	2	4
+133	Nantucket Sound	Cotuit and West Bays	2	4
+134	Nantucket Sound	Popponesset Bay	2	4
+135	Nantucket Sound	Waquoit Bay	2	4
+136	Nantucket Sound	Eel Pond, Waquoit	2	4
+137	Nantucket Sound	Green Pond	2	4
+138	Nantucket	Nantucket Island, outer shores	2	4
+139	Nantucket	Madaket Harbor	2	4
+140	Nantucket	Nantucket Harbor	2	4
+141	Nantucket	Head of the Harbor and Polpis, Nantucket	2	4
+142	Nantucket	Muskeget Channel	2	4
+143	Martha's Vineyard, eastern side	Martha's Vineyard, eastern side	2	4
+144	Martha's Vineyard, eastern side	Edgartown Harbor	2	4
+145	Martha's Vineyard, eastern side	Katama Bay	2	4
+146	Martha's Vineyard, eastern side	Oak Bluffs Harbor	2	4
+147	Vineyard Sound and Elizabeth Islands	Vineyard Sound	2	5
+148	Vineyard Sound and Elizabeth Islands	Vineyard Haven Harbor	2	5
+149	Vineyard Sound and Elizabeth Islands	Falmouth Harbor	2	5
+150	Vineyard Sound and Elizabeth Islands	Nobska Point	2	5
+151	Vineyard Sound and Elizabeth Islands	Lake Tashmoo	2	5
+152	Vineyard Sound and Elizabeth Islands	Menemsha	2	5
+153	Vineyard Sound and Elizabeth Islands	Elizabeth Islands	2	5
+154	Vineyard Sound and Elizabeth Islands	Woods Hole	2	5
+155	Vineyard Sound and Elizabeth Islands	Hadley Harbor	2	5
+156	Vineyard Sound and Elizabeth Islands	Tarpaulin Cove	2	5
+157	Vineyard Sound and Elizabeth Islands	Robinsons Hole	2	5
+158	Vineyard Sound and Elizabeth Islands	Quicks Hole	2	5
+159	Vineyard Sound and Elizabeth Islands	Penikese Island	2	5
+160	Vineyard Sound and Elizabeth Islands	Cuttyhunk Harbor	2	5
+161	Buzzards Bay	Buzzards Bay	2	5
+162	Buzzards Bay	Quissett Harbor	2	5
+163	Buzzards Bay	West Falmouth Harbor	2	5
+164	Buzzards Bay	Wild Harbor	2	5
+165	Buzzards Bay	Megansett Harbor and Fiddlers Cove	2	5
+166	Buzzards Bay	Pocasset Harbor and Red Brook Harbor	2	5
+167	Buzzards Bay	Pocasset River	2	5
+168	Buzzards Bay	Phinneys Harbor and Monument Beach	2	5
+169	Buzzards Bay	Cape Cod Canal	2	5
+170	Buzzards Bay	Buttermilk Bay	2	5
+171	Buzzards Bay	Onset Bay	2	5
+172	Buzzards Bay	Wareham River	2	5
+173	Buzzards Bay	Wings Cove	2	5
+174	Buzzards Bay	Sippican Harbor and Marion	2	5
+175	Buzzards Bay	Aucoot Cove	2	5
+176	Buzzards Bay	Mattapoisett Harbor	2	5
+177	Buzzards Bay	Nasketucket Bay	2	5
+178	Buzzards Bay	New Bedford Harbor	2	5
+179	Buzzards Bay	Clarks Cove	2	5
+180	Buzzards Bay	Apponagansett Bay	2	5
+181	Buzzards Bay	Round Hill Point to Mishaum Point	2	5
+182	Buzzards Bay	Slocums River	2	5
+183	Buzzards Bay	Gooseberry Neck	2	5
+184	Buzzards Bay	Westport River	2	5
+185	Buzzards Bay	Quicksand Point and Briggs Point	2	5
+186	Narragansett Bay	Narragansett Bay	2	6
+187	Narragansett Bay	Sakonnet River	2	6
+188	Narragansett Bay	Sakonnet Harbor	2	6
+189	Narragansett Bay	Tiverton	2	6
+190	Narragansett Bay	Newport approaches	2	6
+191	Narragansett Bay	Newport Harbor	2	6
+192	Narragansett Bay	Jamestown	2	6
+193	Narragansett Bay	Coddington Cove to Dyer Island	2	6
+194	Narragansett Bay	Hog Island	2	6
+195	Narragansett Bay	Mount Hope Bay and Fall River	2	6
+196	Narragansett Bay	Bristol Harbor	2	6
+197	Narragansett Bay	Potter Cove, Prudence Island	2	6
+198	Narragansett Bay	Warren River and Barrington River	2	6
+199	Narragansett Bay	Providence River	2	6
+200	Narragansett Bay	Pawtuxet Cove	2	6
+201	Narragansett Bay	Bullock Cove	2	6
+202	Narragansett Bay	West Passage	2	6
+203	Narragansett Bay	Dutch Island Harbor	2	6
+204	Narragansett Bay	Wickford Harbor	2	6
+205	Narragansett Bay	Quonset Point to Allen Harbor	2	6
+206	Narragansett Bay	Potowomut River	2	6
+207	Narragansett Bay	Greenwich Bay	2	6
+208	Narragansett Bay	Greenwich Cove	2	6
+209	Narragansett Bay	Point Judith Neck	2	6
+210	Block Island and Point Judith	Block Island Sound	2	7
+211	Block Island and Point Judith	Block Island	2	7
+212	Block Island and Point Judith	Old Harbor, Block Island	2	7
+213	Block Island and Point Judith	Great Salt Pond (New Harbor), Block Island	2	7
+214	Block Island and Point Judith	Point Judith Harbor of Refuge	2	7
+215	Block Island and Point Judith	Point Judith Pond and Potter Pond	2	7
