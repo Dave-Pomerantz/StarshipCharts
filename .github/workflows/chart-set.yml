@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: chart-set
@@ -29,6 +30,7 @@ jobs:
       - run: pip install -r chartset/requirements.txt
       - run: python tests/test_grid_file.py
       - run: python tests/test_run_file.py
+      - run: python tests/test_pilot.py
 
   build:
     needs: test
@@ -43,11 +45,23 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r chartset/requirements.txt
+      # Apart from the charts: whatever fails here, the set is built and published with the Coast Pilot's file of the set
+      # before, and the last step opens an issue.
+      - name: Make the Coast Pilot's file
+        id: pilot
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          set +e
+          python chartset/build_pilot.py --work work-pilot --out out-pilot \
+            --previous "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/set.tsv"
+          code=$?
+          if [ "$code" = 0 ] || [ "$code" = 3 ]; then echo "good=yes" >> "$GITHUB_OUTPUT"; fi
       - name: Build the set
         id: set
         run: |
           set +e
-          python chartset/build_set.py --work work --out out --workers 4 \
+          python chartset/build_set.py --work work --out out --workers 4 --pilot out-pilot \
             --previous "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/set.tsv"
           code=$?
           set -e
@@ -56,6 +70,7 @@ jobs:
           echo "changed=yes" >> "$GITHUB_OUTPUT"
           echo "tag=$(awk -F'\t' '$1=="# set"{print $2}' out/set.tsv)" >> "$GITHUB_OUTPUT"
       - name: Publish the set
+        id: publish
         if: steps.set.outputs.changed == 'yes'
         run: |
           tag="${{ steps.set.outputs.tag }}"
@@ -74,6 +89,9 @@ jobs:
           if [ -e "out/upload-$tag.txt" ]; then
             (cd out/assets && xargs -a "../upload-$tag.txt" -n 50 gh release upload "$tag" --clobber)
           fi
+          # The Coast Pilot's new file: downloaded back and checked before the list names it. Whatever fails here, set.tsv keeps the
+          # row of the set before, and the charts are published.
+          python chartset/publish_pilot.py --tag "$tag" --out out --problems out-pilot/problems.txt || echo "pilot=bad" >> "$GITHUB_OUTPUT"
           gh release upload "$tag" out/set.tsv --clobber
           gh release edit "$tag" --draft=false --latest
       # Every week, changed or not: a device reads the date to tell a quiet week from a job that has stopped, and the
@@ -92,3 +110,16 @@ jobs:
             git pull --rebase origin main && git push origin HEAD:main && exit 0
           done
           exit 1
+      # One open issue at a time: a later week's fault joins it as a comment.
+      - name: Report the Coast Pilot's fault
+        if: ${{ !cancelled() && steps.pilot.outcome != 'skipped' && (steps.pilot.outputs.good != 'yes' || steps.publish.outputs.pilot == 'bad') }}
+        continue-on-error: true
+        run: |
+          title="The Coast Pilot's file was not made or not published"
+          mkdir -p out-pilot
+          [ -s out-pilot/problems.txt ] || echo "The step ended with no reason written." > out-pilot/problems.txt
+          { echo "The set keeps the file before. Read these entries again in chartset/pilot/."; echo; head -c 50000 out-pilot/problems.txt; echo
+            echo; echo "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"; } > pilot-issue.txt
+          open="$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')"
+          if [ -n "$open" ]; then gh issue comment "$open" --body-file pilot-issue.txt
+          else gh issue create --title "$title" --body-file pilot-issue.txt; fi

@@ -3,19 +3,24 @@
 A set is one GitHub release. Its set.tsv lists every file of the set; a file unchanged since an earlier set is
 not uploaded again, and its line names the release that holds it. A chart is NOAA's zip as NOAA publishes it
 (the base file, all its updates, NOAA's user agreement); it changes when NOAA's edition or update number
-changes. A chart NOAA cancels, or that leaves the region, is not in the next set. A depth grid is one NOAA
-S-102 file converted by grid_file.py; it changes when NOAA issues the file again under a new name.
+changes. The Coast Pilot's one file, which build_pilot.py makes, joins the set apart from the charts: a fault in it
+keeps the file of the set before and stops nothing else. A chart NOAA cancels, or that leaves the region, is not in
+the next set. A depth grid is one NOAA S-102 file converted by grid_file.py; it changes when NOAA issues the file again under a new name.
 
-  python build_set.py --work DIR --out DIR [--previous URL_OR_PATH] [--tag TAG]
+  python build_set.py --work DIR --out DIR [--previous URL_OR_PATH] [--pilot DIR] [--tag TAG]
 
-Writes OUT/set.tsv, the new files under OUT/assets, and OUT/upload-<release>.txt per release to create.
+Writes OUT/set.tsv, the new files under OUT/assets, and OUT/upload-<release>.txt per release to create. A new Coast Pilot's
+file is in none of these but OUT/assets: OUT/set-with-pilot.tsv is the list with it, for publish_pilot.py to put in place.
 Exit code 0 when the set differs from the previous one, 3 when nothing changed, 1 on a failure.
 """
 import argparse
 import datetime as dt
 import hashlib
+import math
 import os
 import re
+import shutil
+import sqlite3
 import sys
 import time
 import urllib.error
@@ -28,6 +33,8 @@ import grid_file
 CHARTS_CATALOGUE = "https://charts.noaa.gov/ENCs/ENCProdCat.xml"
 GRIDS_BASE = "https://noaa-s102-pds.s3.amazonaws.com/ed3.0.0/"
 GRIDS_CATALOGUE = GRIDS_BASE + "_CATALOG/CATALOG.XML"
+RELEASES = "https://github.com/Dave-Pomerantz/StarshipCharts/releases/download/"
+PILOT = ("pilot", "coast-pilot")  # the Coast Pilot's row: its kind and name
 RELEASE_ASSETS = 900  # GitHub allows 1,000 files per release; the rest go to <tag>-2, <tag>-3 and on.
 COLUMNS = ["kind", "name", "version", "release", "asset", "bytes", "sha256", "west", "south", "east", "north"]
 USER_AGENT = "StarshipCharts/1 (+https://github.com/Dave-Pomerantz/StarshipCharts)"
@@ -164,6 +171,9 @@ def read_set(text):
         parts = line.split("\t")
         if parts[0] == "kind":
             continue
+        if parts[0] not in ("chart", "grid") and len(parts) < len(COLUMNS):
+            log("a line that is not whole is passed over:", line)
+            continue
         r = dict(zip(COLUMNS, parts))
         rows[(r["kind"], r["name"])] = r
     return meta, rows
@@ -199,12 +209,66 @@ def make_new(item, work, assets):
     return os.path.getsize(target), sha256(target)
 
 
+def row_fault(row):
+    """Why the app would not read this row, or None. An app from before the Coast Pilot takes no charts from a list with a row
+    of any kind that it cannot read, so the Coast Pilot's is checked before a list holds it."""
+    try:
+        if any(not row[c] or any(x in row[c] for x in "\t\r\n") for c in COLUMNS):
+            return "a field is empty or broken in two"
+        if not re.fullmatch(r"[0-9]{1,12}", row["bytes"]) or int(row["bytes"]) == 0:
+            return f"bytes: {row['bytes']}"
+        if not re.fullmatch(r"[0-9a-f]{64}", row["sha256"]):
+            return f"sha256: {row['sha256']}"
+        dt.date.fromisoformat(row["version"])
+        w, s, e, n = (float(row[c]) for c in ("west", "south", "east", "north"))
+        if not all(map(math.isfinite, (w, s, e, n))) or not (-180 <= w < e <= 180 and -90 <= s < n <= 90):
+            return f"bounds: {w} {s} {e} {n}"
+    except (KeyError, ValueError) as x:
+        return f"{type(x).__name__}: {x}"
+    return None
+
+
+def pilot_row(folder, old, tag, assets):
+    """The Coast Pilot's row: its new file's, copied into assets, or the row of the set before when build_pilot.py made none
+    or the file does not read. None when there is neither."""
+    fault = old and row_fault(old)
+    if fault:
+        log("the Coast Pilot's row of the set before is left out:", fault)
+        old = None
+    path, date = os.path.join(folder, "coast-pilot.db"), os.path.join(folder, "date.txt")
+    if not folder or not os.path.exists(path):
+        return old
+    try:
+        digest = sha256(path)
+        if old and old["sha256"] == digest:
+            return old
+        with open(date, encoding="utf-8") as f:
+            version = dt.date.fromisoformat(f.read().strip()).isoformat()
+        db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        try:
+            box = db.execute("SELECT min(west), min(south), max(east), max(north) FROM rectangle").fetchone()
+        finally:
+            db.close()
+        row = {"kind": PILOT[0], "name": PILOT[1], "version": version, "release": tag, "asset": "coast-pilot.db",
+               "bytes": str(os.path.getsize(path)), "sha256": digest,
+               **{k: f"{v:.6f}" for k, v in zip(("west", "south", "east", "north"), box)}}
+        fault = row_fault(row)
+        if fault:
+            raise ValueError(fault)
+        shutil.copyfile(path, os.path.join(assets, row["asset"]))
+        return row
+    except Exception as e:
+        log("the Coast Pilot's file is left out, and the one before kept:", type(e).__name__, e)
+        return old
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--work", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--previous", default="")
     ap.add_argument("--tag", default="")
+    ap.add_argument("--pilot", default="", help="build_pilot.py's OUT")
     ap.add_argument("--region", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "region.tsv"))
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--limit", type=int, default=0, help="at most this many new files, for trials")
@@ -231,13 +295,20 @@ def main():
             rows.append(old)
         else:
             new.append(item)
-    removed = sorted(k for k in prev if k not in wanted)
+    removed = sorted(k for k in prev if k not in wanted and k != PILOT)
+    pilot = pilot_row(a.pilot, prev.get(PILOT), tag, assets)
+    pilot_changed = pilot is not prev.get(PILOT)
+    pilot_new = pilot is not None and pilot_changed
+    before = prev.get(PILOT) if pilot_new else pilot
+    if before and row_fault(before):
+        before = None
     if a.limit:
         new = new[:a.limit]
     log(f"{len(rows)} unchanged, {len(new)} new or changed, {len(removed)} removed")
     for k in removed:
         log("removed:", k[0], k[1], prev[k]["version"])
-    if not new and not removed:
+    log("the Coast Pilot's file is", "new" if pilot_new else "the one before" if pilot else "not in the set")
+    if not new and not removed and not pilot_changed:
         log("nothing changed")
         return 3
 
@@ -280,15 +351,19 @@ def main():
         log(f"{len(failed)} files failed; no set is written")
         return 1
 
-    rows.sort(key=lambda r: (r["kind"], r["name"]))
-    with open(os.path.join(a.out, "set.tsv"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(f"# set\t{tag}\n")
-        f.write(f"# built\t{now.strftime('%Y-%m-%dT%H:%M:%SZ')}\n")
-        f.write(f"# noaa charts catalogue\t{stamp}\n")
-        f.write(f"# region\t{' '.join(str(x) for x in region)}\n")
-        f.write("\t".join(COLUMNS) + "\n")
-        for r in rows:
-            f.write("\t".join(r[c] for c in COLUMNS) + "\n")
+    def write_list(name, with_pilot):
+        with open(os.path.join(a.out, name), "w", encoding="utf-8", newline="\n") as f:
+            f.write(f"# set\t{tag}\n")
+            f.write(f"# built\t{now.strftime('%Y-%m-%dT%H:%M:%SZ')}\n")
+            f.write(f"# noaa charts catalogue\t{stamp}\n")
+            f.write(f"# region\t{' '.join(str(x) for x in region)}\n")
+            f.write("\t".join(COLUMNS) + "\n")
+            for r in sorted(rows + ([with_pilot] if with_pilot else []), key=lambda r: (r["kind"], r["name"])):
+                f.write("\t".join(r[c] for c in COLUMNS) + "\n")
+
+    write_list("set.tsv", before)
+    if pilot_new:
+        write_list("set-with-pilot.tsv", pilot)
     for name in same:
         for names in releases.values():
             if name in names:
