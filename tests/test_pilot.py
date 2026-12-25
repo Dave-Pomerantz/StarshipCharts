@@ -12,7 +12,7 @@ import tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "chartset"))
 import build_pilot as p  # noqa: E402
 import build_set as s  # noqa: E402
-import publish_pilot as u  # noqa: E402
+import publish_apart as u  # noqa: E402
 
 ENTRIES, RUNS = p.read_tsv("entries.tsv"), p.read_tsv("runs.tsv")
 RECTANGLES = p.read_tsv("rectangles.tsv")
@@ -194,7 +194,7 @@ def main():
                 small(path, text="one two three four five")
                 os.remove(os.path.join(folder, "date.txt"))
             assert make_set(d, "set-" + bad.replace(" ", ""), folder, before)[0] == 3, bad
-            assert s.pilot_row(folder, None, "t", d) is None, bad
+            assert s.apart_row(s.PILOT, folder, None, "t", d) is None, bad
             code, rows, _ = make_set(d, "again-" + bad.replace(" ", ""), folder)
             assert code == 0 and list(rows) == [("chart", "US5X")], bad
         # The set waits for the file GitHub holds: until then, and after any fault, its list is the one before's.
@@ -227,7 +227,7 @@ def main():
         bad = os.path.join(d, "bad.db")
         with open(os.path.join(folder, "coast-pilot.db"), "rb") as f, open(bad, "wb") as g:
             g.write(empty(f.read()))
-        fails(lambda: u.check(bad, {"bytes": str(os.path.getsize(bad)), "sha256": s.sha256(bad)}), "no text")
+        fails(lambda: u.check(s.PILOT, bad, {"bytes": str(os.path.getsize(bad)), "sha256": s.sha256(bad)}), "no text")
         code, rows, _ = make_set(d, "set-new", folder, before)
         assert code == 0 and rows[s.PILOT]["release"] == "set-new" and rows[s.PILOT]["version"] == "2026-12-28"
 
