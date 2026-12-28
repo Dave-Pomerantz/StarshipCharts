@@ -1,7 +1,7 @@
-"""The eelgrass file: the state's answer in several pages comes out whole; a bed of an older round is kept only where the last round
-did not look; an outline thinned stays within its limit; an empty answer, no answer, a page missing, too few beds and a layer
-renamed each fail and write no file; and whatever happens to it, the charts' set is made with the file of the set before, and the
-Coast Pilot's row stays."""
+"""The eelgrass file: the state's answer in several pages comes out whole; no bed of an older round is in it, since their terms ask
+for the state's consent; a round newer than the one whose terms were read is a fault; an outline thinned stays within its limit; an
+empty answer, no answer, a page missing, too few beds and a layer renamed each fail and write no file; and whatever happens to it,
+the charts' set is made with the file of the set before, and the Coast Pilot's row stays."""
 import contextlib
 import io
 import json
@@ -73,7 +73,8 @@ def main():
         assert sum("FeatureServer/2/query" in a and "resultOffset" in a for a in asked) == 3
         db = sqlite3.connect(path)
         assert db.execute("SELECT count(*), min(year), max(year) FROM area").fetchone() == (5, 2019, 2023)
-        assert db.execute("SELECT first_year, last_year, last_round, count(*) FROM bed GROUP BY 1, 2, 3 ORDER BY 1").fetchall() == [(1995, 1995, 0, 2), (2007, 2007, 0, 1), (2020, 2020, 1, 1200)]
+        assert db.execute("SELECT first_year, last_year, last_round, count(*) FROM bed GROUP BY 1, 2, 3 ORDER BY 1").fetchall() == [(2020, 2020, 1, 1200)]
+        assert not any(re.search("FeatureServer/[01]/query", a) for a in asked)
         # The bed with a hole has two rings, each closed; every column holds one number.
         assert db.execute("SELECT max(n) FROM (SELECT count(*) n FROM bed_ring GROUP BY bed)").fetchone() == (2,)
         assert db.execute("SELECT count(*) FROM bed_ring r WHERE (SELECT lon_e6 || ' ' || lat_e6 FROM bed_point WHERE ring = r.id ORDER BY ord LIMIT 1)"
@@ -111,6 +112,7 @@ def main():
         for i, (fetch, words) in enumerate([(none, "no answer"), (service([[], [], [], []]), "0 areas"), (service(few), "only 10 beds"), (service(bare), "0 areas"),
                                             (service(state(), drop="FeatureServer/2/query.*resultOffset=500"), "gives 500"), (service(far), "outside Massachusetts"),
                                             (service(twice), "twice"), (service(state(), names=["Phase 1", "Phase 3", "Phase 7: new", "Phase 6: Project Areas"]), "years"),
+                                            (service(state(), names=[*NAMES[:2], "Phase 7:  2024-2028", "Phase 7:  Project Areas"]), "terms of use"),
                                             (service(state(), names=["Beds"] * 4), "not there"), (lambda url, **_: b'{"error": {"code": 500}}', "fault")]):
             code, bad = make(d, f"bad{i}", fetch)
             said = open(os.path.join(bad, "problems.txt"), encoding="utf-8").read()
@@ -140,7 +142,7 @@ def main():
         code, rows, _ = make_set("set-both", out)
         assert code == 0 and list(rows) == [("chart", "US5X"), s.GRASS, s.PILOT], list(rows)
         row = rows[s.GRASS]
-        assert row["version"] == "2020-01-01" and row["asset"] == g.FILE and s.row_fault(row) is None and float(row["west"]) == -70.95 and float(row["south"]) == 41.5
+        assert row["version"] == "2020-01-01" and row["asset"] == g.FILE and s.row_fault(row) is None and float(row["west"]) == -70.9 and float(row["south"]) == 41.5
         before = os.path.join(d, "set-both", "set.tsv")
         assert make_set("set-same", out, before)[0] == 3 and make_set("set-nofile", os.path.join(d, "nothing"), before)[0] == 3
         assert make(d, "again", service(state()), before)[0] == 3
