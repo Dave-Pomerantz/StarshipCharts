@@ -1,7 +1,8 @@
-"""The eelgrass file: the state's answer in several pages comes out whole; no bed of an older round is in it, since their terms ask
-for the state's consent; a round newer than the one whose terms were read is a fault; an outline thinned stays within its limit; an
-empty answer, no answer, a page missing, too few beds and a layer renamed each fail and write no file; and whatever happens to it,
-the charts' set is made with the file of the set before, and the Coast Pilot's row stays."""
+"""The eelgrass file: the state's answer in several pages comes out whole; with the last round alone no older round is asked for; with all,
+a bed of an older round is kept only where the last one did not look; a round newer than the one whose terms were read is a fault; an outline
+thinned stays within its limit; an empty answer, no answer, a page missing, too few beds and a layer renamed each fail and write no
+file; whatever happens to it, the charts' set is made with the file of the set before, and the Coast Pilot's row stays; and turned
+off, the set lists none. The workflow leaves it off unless the repository's variable says otherwise."""
 import contextlib
 import io
 import json
@@ -58,10 +59,10 @@ def service(layers, names=NAMES, drop=None, asked=None):
     return fetch
 
 
-def make(d, name, fetch, previous=""):
+def make(d, name, fetch, previous="", older=False):
     out = os.path.join(d, name)
     with contextlib.redirect_stderr(io.StringIO()):
-        return g.run(os.path.join(d, "work"), out, previous, fetch), out
+        return g.run(os.path.join(d, "work"), out, previous, fetch, older), out
 
 
 def main():
@@ -75,6 +76,9 @@ def main():
         assert db.execute("SELECT count(*), min(year), max(year) FROM area").fetchone() == (5, 2019, 2023)
         assert db.execute("SELECT first_year, last_year, last_round, count(*) FROM bed GROUP BY 1, 2, 3 ORDER BY 1").fetchall() == [(2020, 2020, 1, 1200)]
         assert not any(re.search("FeatureServer/[01]/query", a) for a in asked)
+        every = os.path.join(make(d, "all", service(state()), older=True)[1], g.FILE)
+        with contextlib.closing(sqlite3.connect(every)) as whole:
+            assert whole.execute("SELECT first_year, last_year, last_round, count(*) FROM bed GROUP BY 1, 2, 3 ORDER BY 1").fetchall() == [(1995, 1995, 0, 2), (2007, 2007, 0, 1), (2020, 2020, 1, 1200)]
         # The bed with a hole has two rings, each closed; every column holds one number.
         assert db.execute("SELECT max(n) FROM (SELECT count(*) n FROM bed_ring GROUP BY bed)").fetchone() == (2,)
         assert db.execute("SELECT count(*) FROM bed_ring r WHERE (SELECT lon_e6 || ' ' || lat_e6 FROM bed_point WHERE ring = r.id ORDER BY ord LIMIT 1)"
@@ -146,6 +150,12 @@ def main():
         before = os.path.join(d, "set-both", "set.tsv")
         assert make_set("set-same", out, before)[0] == 3 and make_set("set-nofile", os.path.join(d, "nothing"), before)[0] == 3
         assert make(d, "again", service(state()), before)[0] == 3
+        # Turned off: the next set lists none, the charts and the Coast Pilot stay, and a set that never had one does not change.
+        code, rows, _ = make_set("set-off", s.OFF, before)
+        assert code == 0 and list(rows) == [("chart", "US5X"), s.PILOT], list(rows)
+        assert make_set("set-off-again", s.OFF, os.path.join(d, "set-off", "set.tsv"))[0] == 3
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".github", "workflows", "chart-set.yml"), encoding="utf-8") as f:
+            assert "EELGRASS: ${{ vars.EELGRASS || 'off' }}" in f.read()
         for spoilt in ((s.GRASS,), (s.PILOT,), (s.GRASS, s.PILOT)):
             code, rows, _ = make_set("set-" + "-".join(k[0] for k in spoilt), out, spoilt=spoilt)
             assert code == 0 and list(rows) == [("chart", "US5X")] + [k for k in (s.GRASS, s.PILOT) if k not in spoilt], list(rows)

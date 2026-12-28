@@ -7,7 +7,7 @@ changes. The Coast Pilot's one file, which build_pilot.py makes, joins the set a
 keeps the file of the set before and stops nothing else. The state's eelgrass map, which build_grass.py makes, joins in the same way. A chart NOAA cancels, or that leaves the region, is not in
 the next set. A depth grid is one NOAA S-102 file converted by grid_file.py; it changes when NOAA issues the file again under a new name.
 
-  python build_set.py --work DIR --out DIR [--previous URL_OR_PATH] [--pilot DIR] [--grass DIR] [--tag TAG]
+  python build_set.py --work DIR --out DIR [--previous URL_OR_PATH] [--pilot DIR] [--grass DIR|off] [--tag TAG]
 
 Writes OUT/set.tsv, the new files under OUT/assets, and OUT/upload-<release>.txt per release to create. A new Coast Pilot's
 file is in none of these but OUT/assets: OUT/set-with-pilot.tsv is the list with it, for publish_apart.py to put in place. A new
@@ -36,6 +36,7 @@ GRIDS_BASE = "https://noaa-s102-pds.s3.amazonaws.com/ed3.0.0/"
 GRIDS_CATALOGUE = GRIDS_BASE + "_CATALOG/CATALOG.XML"
 RELEASES = "https://github.com/Dave-Pomerantz/StarshipCharts/releases/download/"
 PILOT = ("pilot", "coast-pilot")  # the Coast Pilot's row: its kind and name
+OFF = "off"  # in place of the folder of a file that is turned off
 GRASS = ("grass", "eelgrass")  # the state's eelgrass map's
 # The files that join the set apart from the charts: each one's name in words, its file, and the box it covers.
 APART = {
@@ -239,7 +240,9 @@ def row_fault(row):
 
 def apart_row(key, folder, old, tag, assets):
     """The row of a file that joins apart from the charts: its new file's, copied into assets, or the row of the set before when
-    none was made or the file does not read. None when there is neither."""
+    none was made or the file does not read. None when there is neither, or the file is turned off."""
+    if folder == OFF:
+        return None
     name, file, box_of = APART[key]
     fault = old and row_fault(old)
     if fault:
@@ -279,7 +282,7 @@ def main():
     ap.add_argument("--previous", default="")
     ap.add_argument("--tag", default="")
     ap.add_argument("--pilot", default="", help="build_pilot.py's OUT")
-    ap.add_argument("--grass", default="", help="build_grass.py's OUT")
+    ap.add_argument("--grass", default="", help="build_grass.py's OUT, or off for a set with no eelgrass file, whatever the set before had")
     ap.add_argument("--region", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "region.tsv"))
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--limit", type=int, default=0, help="at most this many new files, for trials")

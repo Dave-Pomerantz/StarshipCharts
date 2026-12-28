@@ -1,18 +1,24 @@
-"""Makes the eelgrass file for the chart set: the beds that Massachusetts mapped in its last round, and the water that round looked at.
+"""Makes the eelgrass file for the chart set: the beds that Massachusetts has mapped, and the water its last round looked at.
 
-  python build_grass.py --work DIR --out DIR [--previous SET]
+  python build_grass.py --rounds last|all --work DIR --out DIR [--previous SET]
 
 The state's environment department has mapped the beds in rounds, six by 2025, and one public service holds them all, a layer
-for each round and one for the areas its last round looked at. The file holds the beds and the areas of ROUND alone, because
-only its terms let this repository publish it. The state's own metadata, in the files MassGIS offers for download, read on
-27 Dec 2026, says of ROUND's beds and of its areas: "Permission is granted to copy and use the materials herein." It says of each
-older round: "Use for other than display purposes requires the consent of the MassDEP Wetlands Conservancy Program". A round
-newer than ROUND is a fault, so that its terms are read before it is published. An outline is thinned by no more than THIN.
+for each round and one for the areas its last round looked at.
 
-Writes OUT/eelgrass.db, a SQLite file with a column for each fact, OUT/date.txt, the first day of the newest survey year,
-and OUT/problems.txt with what was wrong. Exit code 0 when the file is good, 3 when it is the previous one byte for byte, 1 when
-a check failed: no file is then written, and the set keeps the one before. SET is the set.tsv before, an address or a path.
-build_set.py --grass puts OUT's file in the set.
+The switch: the repository's variable EELGRASS on GitHub, which the workflow reads. Not set, or off, no file is made and the set
+lists none. With last, the file holds the beds of the last round alone. With all, it also holds each bed of an older round that
+lies at least partly outside the areas. The app counts an older bed only there, so an old bed that the last round looked for and did
+not find is not grass. The app needs no change for any of the three.
+
+The state's terms, read on 27 Dec 2026 in the files MassGIS offers for download, are the reason for the switch. Of round 6, beds and
+areas: "Permission is granted to copy and use the materials herein." Of each older round: "Use for other than display purposes
+requires the consent of the MassDEP Wetlands Conservancy Program". Neither names publishing a copy, so the owner turns it on. A
+round newer than ROUND is a fault, so that its terms are read before it is published.
+
+An outline is thinned by no more than THIN. Writes OUT/eelgrass.db, a SQLite file with a column for each fact, OUT/date.txt, the
+first day of the newest survey year, and OUT/problems.txt with what was wrong. Exit code 0 when the file is good, 3 when it is the
+previous one byte for byte, 1 when a check failed: no file is then written, and the set keeps the one before. SET is the set.tsv
+before, an address or a path. build_set.py --grass puts OUT's file in the set.
 """
 import argparse
 import json
@@ -28,7 +34,7 @@ import build_set
 SERVICE = "https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/MassDepEelgrassMappingProject/FeatureServer"
 FORM = 1  # the file's form, its user_version; the app reads only the form it knows
 THIN = 0.6  # metres an outline may move, about 2 ft; the state's pictures place a bed within 3 m
-ROUND = 6  # the only round published: see its terms above
+ROUND = 6  # the last round whose terms were read: see above
 PAGE = 500
 LEAST_BEDS, LEAST_AREAS = 300, 5  # the last round had 588 beds and 8 areas on 25 Dec 2026; far fewer is a fault, not a survey
 NOT_GRASS = ("freshwater",)
@@ -134,29 +140,49 @@ def thin(ring, most=THIN):
     return out if len(set(out)) >= 3 else None
 
 
-def make(path, fetch):
-    """Writes the file and returns the newest survey year."""
+def within(x, y, shape):
+    """Whether a place is inside a shape's rings; a ring inside another is a hole."""
+    inside = False
+    for ring in shape:
+        for (x0, y0), (x1, y1) in zip(ring, ring[1:]):
+            if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+                inside = not inside
+    return inside
+
+
+def outside_somewhere(shape, areas):
+    """Whether any corner of the shape lies outside every area."""
+    boxed = [(min(p[0] for r in a for p in r), min(p[1] for r in a for p in r), max(p[0] for r in a for p in r), max(p[1] for r in a for p in r), a) for a in areas]
+    return any(not any(w <= x <= e and s <= y <= n and within(x, y, a) for w, s, e, n, a in boxed) for ring in shape for x, y in ring)
+
+
+def make(path, fetch, older):
+    """Writes the file, with the older rounds' beds where <older> asks for them, and returns the newest survey year."""
     rounds, areas_layer = layers(fetch)
-    number, layer, first, last = rounds[-1]
-    if number != ROUND:
-        raise Problem(f"the state's last round is {number}, not {ROUND}: read its terms of use before it is published")
+    if rounds[-1][0] != ROUND:
+        raise Problem(f"the state's last round is {rounds[-1][0]}, not {ROUND}: read its terms of use before it is published")
     areas = [(f["attributes"], rings(f)) for f in features(areas_layer, fetch)]
     areas = [(a, r) for a, r in areas if r]
     if len(areas) < LEAST_AREAS:
         raise Problem(f"the last round has only {len(areas)} areas")
+    shapes = [r for _, r in areas]
     beds = []
-    for f in features(layer, fetch):
-        a = f["attributes"]
-        if any(w in str(a.get("HABITAT") or "").lower() for w in NOT_GRASS):
-            continue
-        shape = rings(f)
-        if not shape:
-            continue
-        year = int(a["YEAR"]) if a.get("YEAR") else None
-        beds.append((year or first, year or last, 1, shape))
-    if len(beds) < LEAST_BEDS:
-        raise Problem(f"the last round has only {len(beds)} beds")
-    build_set.log(f"round {number}, {first} to {last}: {len(beds)} beds")
+    for number, layer, first, last in rounds if older else rounds[-1:]:
+        newest = number == ROUND
+        kept = 0
+        for f in features(layer, fetch):
+            a = f["attributes"]
+            if any(w in str(a.get("HABITAT") or "").lower() for w in NOT_GRASS):
+                continue
+            shape = rings(f)
+            if not shape or not newest and not outside_somewhere(shape, shapes):
+                continue
+            year = int(a["YEAR"]) if a.get("YEAR") else None
+            beds.append((year or first, year or last, int(newest), shape))
+            kept += 1
+        if newest and kept < LEAST_BEDS:
+            raise Problem(f"the last round has only {kept} beds")
+        build_set.log(f"round {number}, {first} to {last}: {kept} beds kept")
     if os.path.exists(path):
         os.remove(path)
     db = sqlite3.connect(path)
@@ -194,19 +220,20 @@ def make(path, fetch):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--rounds", required=True, choices=("last", "all"))
     ap.add_argument("--work", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--previous", default="")
     a = ap.parse_args()
-    return run(a.work, a.out, a.previous, build_set.fetch)
+    return run(a.work, a.out, a.previous, build_set.fetch, a.rounds == "all")
 
 
-def run(work, out, previous, fetch):
+def run(work, out, previous, fetch, older):
     os.makedirs(work, exist_ok=True)
     os.makedirs(out, exist_ok=True)
     made = os.path.join(work, FILE)
     try:
-        year = make(made, fetch)
+        year = make(made, fetch, older)
         digest = build_set.sha256(made)
         try:
             old = build_set.previous_set(previous)[1].get(build_set.GRASS)
